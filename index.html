@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kotak Hanzi</title>
+<meta name="description" content="Game belajar 300 kosakata Mandarin level HSK 1 (standar HSK 3.0) dalam bahasa Indonesia. Pilih satu dari 18 topik, lalu berlatih lewat kartu hafalan, kuis pilihan ganda, dan permainan mencocokkan hanzi dengan artinya. Tampilan seperti kertas latihan menulis dengan kotak bergaris (tian zi ge), mendukung mode terang dan gelap. Mirip aplikasi flashcard seperti Anki atau Quizlet.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif+SC:wght@700&display=swap">
+<style>
+  /* Layout: satu kolom sempit seperti buku latihan; kotak tian zi ge (田字格) jadi motif utama kartu. */
+  :root {
+    --bg: #F4EFEF;
+    --surface: #FFFFFF;
+    --ink: #241819;
+    --muted: #66595B;
+    --line: #E1D6D7;
+    --grid: #D8C8CA;
+    --accent: #7A1F2B;
+    --accent-ink: #FFFFFF;
+    --accent-soft: #F1DFE2;
+    --good: #1D7A4B;
+    --good-soft: #DDF0E5;
+    --warn: #B8470B;
+    --warn-soft: #FAE6D8;
+    --font-han: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    --font-ui: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #181112; --surface: #221819; --ink: #F2E7E8; --muted: #B9A2A5;
+      --line: #3B2B2D; --grid: #4B3639; --accent: #E8909C; --accent-ink: #2A0A10;
+      --accent-soft: #3E1D23; --good: #5FCB93; --good-soft: #173626;
+      --warn: #F59E6B; --warn-soft: #3C2414;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #181112; --surface: #221819; --ink: #F2E7E8; --muted: #B9A2A5;
+    --line: #3B2B2D; --grid: #4B3639; --accent: #E8909C; --accent-ink: #2A0A10;
+    --accent-soft: #3E1D23; --good: #5FCB93; --good-soft: #173626;
+    --warn: #F59E6B; --warn-soft: #3C2414;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--ink); font: 400 16px/1.5 var(--font-ui); }
+  .app {
+    max-width: 780px; margin: 0 auto; padding-block: 20px 56px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  button { font-family: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  /* Header */
+  .top { display: flex; flex-wrap: wrap; gap: 16px 24px; justify-content: space-between; align-items: flex-end; padding-bottom: 18px; }
+  .brand { display: flex; gap: 12px; align-items: center; min-width: 0; }
+  .seal { flex: none; width: 46px; height: 46px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font: 700 27px/1 var(--font-han); transform: rotate(-4deg); }
+  h1 { margin: 0; font-size: 1.5rem; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
+  .sub { margin: 2px 0 0; color: var(--muted); font-size: .875rem; }
+  .stats { display: flex; gap: 22px; margin: 0; }
+  .stat dt { font-size: .6875rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .stat dd { margin: 0; font-size: 1.375rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  /* Mode tabs */
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 14px; overflow-x: auto; }
+  .tab { appearance: none; background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; padding: 10px 14px; min-height: 44px; font-size: .9375rem; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+
+  /* Deck chips */
+  .decks { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .chip { display: inline-flex; gap: 8px; align-items: center; min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: .875rem; font-weight: 600; cursor: pointer; }
+  .chip .n { font-weight: 500; color: var(--muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+  .chip:hover { border-color: var(--accent); }
+  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .chip[aria-pressed="true"] .n { color: inherit; opacity: .85; }
+
+  /* Panels and buttons */
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  .btn { appearance: none; min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: .9375rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.small { min-height: 36px; padding: 0 12px; font-size: .8125rem; }
+  .btn svg { width: 16px; height: 16px; flex: none; fill: currentColor; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+  /* Tian zi ge writing square */
+  .tzg {
+    width: 100%; aspect-ratio: 1; container-type: inline-size; display: grid; place-items: center;
+    border: 2px solid var(--ink); border-radius: 4px; background-color: var(--surface);
+    background-image:
+      linear-gradient(to right, transparent calc(50% - .5px), var(--grid) calc(50% - .5px), var(--grid) calc(50% + .5px), transparent calc(50% + .5px)),
+      linear-gradient(to bottom, transparent calc(50% - .5px), var(--grid) calc(50% - .5px), var(--grid) calc(50% + .5px), transparent calc(50% + .5px)),
+      linear-gradient(to top right, transparent calc(50% - .5px), var(--grid) calc(50% - .5px), var(--grid) calc(50% + .5px), transparent calc(50% + .5px)),
+      linear-gradient(to bottom right, transparent calc(50% - .5px), var(--grid) calc(50% - .5px), var(--grid) calc(50% + .5px), transparent calc(50% + .5px));
+  }
+  .tzg .hz { font-family: var(--font-han); font-weight: 700; line-height: 1; white-space: nowrap; color: var(--ink); font-size: 3.5rem; }
+  @supports (font-size: 1cqw) {
+    .tzg.l1 .hz { font-size: 68cqw; }
+    .tzg.l2 .hz { font-size: 40cqw; }
+    .tzg.l3 .hz { font-size: 28cqw; }
+    .tzg.l4 .hz { font-size: 22cqw; }
+  }
+  .tzg.sm { max-width: 170px; }
+
+  /* Flashcards */
+  .flash { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 24px; align-items: center; }
+  @media (max-width: 560px) { .flash { grid-template-columns: minmax(0, 1fr); gap: 18px; } .flash .tzg { max-width: 240px; } }
+  .meta { margin: 0 0 10px; color: var(--muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+  .py { margin: 0; font-size: 2rem; font-weight: 600; line-height: 1.15; color: var(--accent); }
+  .mean { margin: 4px 0 0; font-size: 1.25rem; }
+  .hint { margin: 0; color: var(--muted); }
+
+  /* Quiz */
+  .progress { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 0 0 8px; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s; }
+  .qhead { display: flex; justify-content: space-between; color: var(--muted); font-size: .8125rem; margin-bottom: 16px; font-variant-numeric: tabular-nums; }
+  .ask { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; margin-bottom: 18px; }
+  .ask .tzg { flex: none; width: 150px; }
+  .qs { margin: 0 0 2px; font-size: 1.0625rem; font-weight: 600; }
+  .big { margin: 0; font-size: 2rem; font-weight: 700; line-height: 1.15; }
+  .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; }
+  .opt { appearance: none; min-height: 60px; padding: 10px 14px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 1.0625rem; font-weight: 600; display: flex; gap: 12px; align-items: center; text-align: left; cursor: pointer; min-width: 0; }
+  .opt:hover:not([disabled]) { border-color: var(--accent); }
+  .opt .k { flex: none; min-width: 22px; height: 22px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 4px; font-size: .75rem; color: var(--muted); font-weight: 600; }
+  .opt .t { min-width: 0; overflow-wrap: anywhere; }
+  .opt.hz .t { font-family: var(--font-han); font-size: 1.75rem; font-weight: 700; line-height: 1.2; }
+  .opt[disabled] { cursor: default; }
+  .opt.correct { border-color: var(--good); background: var(--good-soft); }
+  .opt.wrong { border-color: var(--warn); background: var(--warn-soft); }
+  .opt.dim { opacity: .55; }
+  .fb { margin: 16px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--good-soft); display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+  .fb.bad { background: var(--warn-soft); }
+  .fb .hzline { font-family: var(--font-han); font-weight: 700; font-size: 1.25rem; }
+
+  /* Results */
+  .result h2 { margin: 6px 0 0; font-size: 1.5rem; }
+  .bignum { margin: 0; font-size: 3.5rem; font-weight: 700; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .bignum .of { font-size: 1.5rem; color: var(--muted); font-weight: 600; }
+  .stat-row { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 12px 0 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* Matching */
+  .mhead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; margin-bottom: 8px; color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+  .mhead b { color: var(--ink); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 108px), 1fr)); gap: 10px; margin-top: 14px; }
+  .tile { appearance: none; min-height: 88px; padding: 8px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; font-size: .9375rem; line-height: 1.25; font-weight: 600; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+  .tile:hover:not([disabled]) { border-color: var(--accent); }
+  .tile .h { font-family: var(--font-han); font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
+  .tile .p { font-size: .75rem; color: var(--accent); font-weight: 600; }
+  .tile.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  .tile.ok { background: var(--good-soft); border-color: var(--good); cursor: default; color: var(--ink); }
+  .tile.bad { border-color: var(--warn); background: var(--warn-soft); animation: shake .3s; }
+  @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+  .foot { margin: 22px 0 0; color: var(--muted); font-size: .8125rem; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  body { margin: 0; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <span class="seal" aria-hidden="true" lang="zh-Hans">字</span>
+      <div>
+        <h1>Kotak Hanzi</h1>
+        <p class="sub">300 kata HSK 1 (standar HSK 3.0) dalam 18 topik</p>
+      </div>
+    </div>
+    <dl class="stats">
+      <div class="stat"><dt>Skor</dt><dd id="st-score">0</dd></div>
+      <div class="stat"><dt>Beruntun</dt><dd id="st-streak">0</dd></div>
+      <div class="stat"><dt>Hafal</dt><dd id="st-mast">0/0</dd></div>
+    </dl>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Mode latihan">
+    <button class="tab" role="tab" data-mode="kartu" aria-selected="true">Kartu</button>
+    <button class="tab" role="tab" data-mode="kuis" aria-selected="false">Kuis</button>
+    <button class="tab" role="tab" data-mode="cocok" aria-selected="false">Cocokkan</button>
+  </div>
+  <div class="decks" id="decks" role="group" aria-label="Pilih topik"></div>
+
+  <main id="stage" role="tabpanel" aria-live="off"></main>
+
+  <p class="foot">Kata dianggap hafal setelah dijawab benar dua kali. Setiap putaran kartu berisi 20 kata, mulai dari yang paling belum hafal. Daftar kata mengikuti HSK level 1 versi 3.0 (300 kata). Tombol Dengar memakai suara bawaan perangkat, jadi bisa berbeda di tiap perangkat. Di mode Kuis, tekan angka 1 sampai 4 untuk memilih jawaban.</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var DECKS = [
+    { id: "salam", name: "Salam", w: [
+      ["你好","nǐ hǎo","halo"], ["谢谢","xièxie","terima kasih"], ["不客气","bú kèqi","sama-sama"],
+      ["再见","zàijiàn","sampai jumpa"], ["对不起","duìbuqǐ","maaf"], ["没关系","méi guānxi","tidak apa-apa"],
+      ["没事","méishì","tidak masalah"], ["请","qǐng","silakan"], ["请问","qǐngwèn","permisi, boleh tanya"],
+      ["喂","wèi","halo (di telepon)"] ] },
+    { id: "ganti", name: "Kata ganti", w: [
+      ["我","wǒ","saya"], ["你","nǐ","kamu"], ["您","nín","Anda (hormat)"],
+      ["他","tā","dia (laki-laki)"], ["她","tā","dia (perempuan)"], ["它","tā","dia (benda atau hewan)"],
+      ["我们","wǒmen","kami / kita"], ["你们","nǐmen","kalian"], ["他们","tāmen","mereka (laki-laki)"],
+      ["她们","tāmen","mereka (perempuan)"], ["它们","tāmen","mereka (benda atau hewan)"], ["大家","dàjiā","semuanya"],
+      ["们","men","akhiran jamak"] ] },
+    { id: "tunjuk", name: "Penunjuk & tanya", w: [
+      ["这","zhè","ini"], ["那","nà","itu"], ["这个","zhège","yang ini"],
+      ["那个","nàge","yang itu"], ["这些","zhèxiē","ini (banyak)"], ["那些","nàxiē","itu (banyak)"],
+      ["这里","zhèlǐ","di sini"], ["这儿","zhèr","di sini (lisan)"], ["那里","nàlǐ","di sana"],
+      ["那儿","nàr","di sana (lisan)"], ["这边","zhèbiān","sebelah sini"], ["那边","nàbiān","sebelah sana"],
+      ["哪","nǎ","yang mana"], ["哪个","nǎge","yang mana satu"], ["哪些","nǎxiē","yang mana saja"],
+      ["哪里","nǎlǐ","di mana"], ["哪儿","nǎr","di mana (lisan)"], ["什么","shénme","apa"],
+      ["谁","shéi","siapa"], ["怎么","zěnme","bagaimana (cara)"], ["怎么样","zěnmeyàng","bagaimana (keadaan)"],
+      ["几","jǐ","berapa (jumlah kecil)"], ["多少","duōshao","berapa banyak"] ] },
+    { id: "angka", name: "Angka & jumlah", w: [
+      ["零","líng","nol"], ["一","yī","satu"], ["二","èr","dua"],
+      ["两","liǎng","dua (untuk benda)"], ["三","sān","tiga"], ["四","sì","empat"],
+      ["五","wǔ","lima"], ["六","liù","enam"], ["七","qī","tujuh"],
+      ["八","bā","delapan"], ["九","jiǔ","sembilan"], ["十","shí","sepuluh"],
+      ["百","bǎi","seratus"], ["千","qiān","seribu"], ["第","dì","ke- (urutan)"],
+      ["半","bàn","setengah"], ["一半","yíbàn","separuh"], ["多","duō","banyak"],
+      ["少","shǎo","sedikit"], ["一些","yìxiē","beberapa"], ["一点儿","yìdiǎnr","sedikit saja"],
+      ["有点儿","yǒudiǎnr","agak"], ["有些","yǒuxiē","ada beberapa"], ["有的","yǒude","ada yang"],
+      ["些","xiē","beberapa (penggolong)"] ] },
+    { id: "satuan", name: "Uang & satuan", w: [
+      ["个","gè","penggolong umum"], ["只","zhī","penggolong hewan"], ["本","běn","penggolong buku"],
+      ["件","jiàn","penggolong baju & urusan"], ["口","kǒu","mulut; penggolong anggota keluarga"], ["块","kuài","yuan (lisan)"],
+      ["元","yuán","yuan (tulis)"], ["钱","qián","uang"], ["岁","suì","tahun (usia)"] ] },
+    { id: "orang", name: "Keluarga & orang", w: [
+      ["爸爸","bàba","ayah"], ["妈妈","māma","ibu"], ["哥哥","gēge","kakak laki-laki"],
+      ["姐姐","jiějie","kakak perempuan"], ["弟弟","dìdi","adik laki-laki"], ["妹妹","mèimei","adik perempuan"],
+      ["儿子","érzi","anak laki-laki"], ["女儿","nǚ'ér","anak perempuan"], ["家人","jiārén","anggota keluarga"],
+      ["孩子","háizi","anak"], ["小朋友","xiǎopéngyou","anak kecil"], ["朋友","péngyou","teman"],
+      ["同学","tóngxué","teman sekelas"], ["老师","lǎoshī","guru"], ["学生","xuéshēng","siswa"],
+      ["大学生","dàxuéshēng","mahasiswa"], ["小学生","xiǎoxuéshēng","siswa SD"], ["中学生","zhōngxuéshēng","siswa SMP/SMA"],
+      ["医生","yīshēng","dokter"], ["先生","xiānsheng","tuan; bapak"], ["女士","nǚshì","nyonya; ibu"],
+      ["男","nán","laki-laki"], ["女","nǚ","perempuan"], ["男朋友","nánpéngyou","pacar laki-laki"],
+      ["女朋友","nǚpéngyou","pacar perempuan"], ["人","rén","orang"], ["名字","míngzi","nama"],
+      ["叫","jiào","bernama; memanggil"] ] },
+    { id: "makan", name: "Makanan & minuman", w: [
+      ["饭","fàn","makanan; nasi"], ["米饭","mǐfàn","nasi putih"], ["菜","cài","sayur; lauk"],
+      ["茶","chá","teh"], ["水","shuǐ","air"], ["牛奶","niúnǎi","susu"],
+      ["杯子","bēizi","gelas"], ["面包","miànbāo","roti"], ["面条儿","miàntiáor","mi"],
+      ["包子","bāozi","bakpao"], ["饺子","jiǎozi","pangsit"], ["鸡蛋","jīdàn","telur"],
+      ["苹果","píngguǒ","apel"], ["水果","shuǐguǒ","buah"], ["吃","chī","makan"],
+      ["喝","hē","minum"], ["好吃","hǎochī","enak (dimakan)"], ["早饭","zǎofàn","sarapan"],
+      ["午饭","wǔfàn","makan siang"], ["晚饭","wǎnfàn","makan malam"], ["做饭","zuò fàn","memasak"] ] },
+    { id: "waktu", name: "Waktu & tanggal", w: [
+      ["年","nián","tahun"], ["今年","jīnnián","tahun ini"], ["明年","míngnián","tahun depan"],
+      ["去年","qùnián","tahun lalu"], ["月","yuè","bulan"], ["日","rì","tanggal; hari"],
+      ["号","hào","tanggal (lisan); nomor"], ["天","tiān","hari"], ["今天","jīntiān","hari ini"],
+      ["明天","míngtiān","besok"], ["昨天","zuótiān","kemarin"], ["星期","xīngqī","minggu"],
+      ["星期日","xīngqīrì","hari Minggu (tulis)"], ["星期天","xīngqītiān","hari Minggu (lisan)"], ["时候","shíhou","saat"],
+      ["时间","shíjiān","waktu"], ["点","diǎn","pukul"], ["分","fēn","menit; poin"],
+      ["分钟","fēnzhōng","menit (lama)"], ["小时","xiǎoshí","jam (lama)"], ["现在","xiànzài","sekarang"],
+      ["早上","zǎoshang","pagi hari"], ["上午","shàngwǔ","pagi menjelang siang"], ["中午","zhōngwǔ","tengah hari"],
+      ["下午","xiàwǔ","sore"], ["晚上","wǎnshang","malam"], ["白天","báitiān","siang hari"],
+      ["早","zǎo","pagi; awal"], ["晚","wǎn","terlambat; larut"] ] },
+    { id: "tempat", name: "Tempat & arah", w: [
+      ["家","jiā","rumah"], ["公司","gōngsī","perusahaan"], ["商店","shāngdiàn","toko"],
+      ["店","diàn","kedai"], ["书店","shūdiàn","toko buku"], ["超市","chāoshì","supermarket"],
+      ["饭店","fàndiàn","restoran; hotel"], ["医院","yīyuàn","rumah sakit"], ["电影院","diànyǐngyuàn","bioskop"],
+      ["房间","fángjiān","kamar"], ["国","guó","negara"], ["中国","Zhōngguó","Tiongkok"],
+      ["里","lǐ","dalam"], ["外","wài","luar"], ["外边","wàibian","bagian luar"],
+      ["上","shàng","atas"], ["下","xià","bawah; berikutnya"], ["前","qián","depan"],
+      ["后","hòu","belakang; sesudah"], ["边","biān","sisi"] ] },
+    { id: "sekolah", name: "Sekolah & belajar", w: [
+      ["学校","xuéxiào","sekolah"], ["大学","dàxué","universitas"], ["小学","xiǎoxué","sekolah dasar"],
+      ["中学","zhōngxué","sekolah menengah"], ["学","xué","belajar"], ["学习","xuéxí","mempelajari"],
+      ["课","kè","pelajaran; kelas"], ["上课","shàngkè","masuk kelas"], ["下课","xiàkè","pulang kelas"],
+      ["上学","shàngxué","pergi ke sekolah"], ["读","dú","membaca"], ["读书","dúshū","belajar; membaca buku"],
+      ["写","xiě","menulis"], ["汉语","Hànyǔ","bahasa Mandarin"], ["中文","Zhōngwén","bahasa Tionghoa"],
+      ["汉字","Hànzì","aksara Han"], ["字","zì","huruf"], ["书","shū","buku"],
+      ["问","wèn","bertanya"], ["问题","wèntí","pertanyaan; masalah"] ] },
+    { id: "jalan", name: "Bepergian", w: [
+      ["车","chē","mobil; kendaraan"], ["出租车","chūzūchē","taksi"], ["飞机","fēijī","pesawat"],
+      ["火车","huǒchē","kereta api"], ["开车","kāichē","mengemudi"], ["去","qù","pergi"],
+      ["来","lái","datang"], ["回","huí","kembali"], ["到","dào","tiba"],
+      ["坐","zuò","duduk; naik"] ] },
+    { id: "harian", name: "Aktivitas harian", w: [
+      ["看","kàn","melihat; menonton"], ["看见","kànjiàn","terlihat"], ["见","jiàn","bertemu"],
+      ["听","tīng","mendengarkan"], ["听见","tīngjiàn","terdengar"], ["说","shuō","berkata"],
+      ["说话","shuōhuà","berbicara"], ["唱","chàng","menyanyi"], ["玩","wán","bermain"],
+      ["买","mǎi","membeli"], ["卖","mài","menjual"], ["找","zhǎo","mencari"],
+      ["给","gěi","memberi"], ["开","kāi","membuka"], ["睡","shuì","tidur"],
+      ["睡觉","shuìjiào","pergi tidur"], ["起床","qǐchuáng","bangun tidur"], ["穿","chuān","memakai pakaian"],
+      ["住","zhù","tinggal"], ["做","zuò","membuat; melakukan"], ["工作","gōngzuò","bekerja; pekerjaan"],
+      ["上班","shàngbān","berangkat kerja"], ["下班","xiàbān","pulang kerja"], ["休息","xiūxi","beristirahat"],
+      ["打电话","dǎ diànhuà","menelepon"] ] },
+    { id: "pikir", name: "Pikiran & perasaan", w: [
+      ["认识","rènshi","kenal"], ["知道","zhīdào","tahu"], ["觉得","juéde","merasa"],
+      ["想","xiǎng","ingin; berpikir"], ["要","yào","mau; perlu"], ["爱","ài","cinta"],
+      ["喜欢","xǐhuan","suka"], ["高兴","gāoxìng","senang"] ] },
+    { id: "sifat", name: "Sifat & keadaan", w: [
+      ["大","dà","besar"], ["小","xiǎo","kecil"], ["好","hǎo","baik"],
+      ["对","duì","benar"], ["新","xīn","baru"], ["贵","guì","mahal"],
+      ["便宜","piányi","murah"], ["漂亮","piàoliang","cantik"], ["好看","hǎokàn","bagus (dilihat)"],
+      ["好听","hǎotīng","enak (didengar)"], ["好玩儿","hǎowánr","seru"], ["忙","máng","sibuk"] ] },
+    { id: "sehat", name: "Kesehatan & cuaca", w: [
+      ["病","bìng","penyakit"], ["生病","shēngbìng","jatuh sakit"], ["看病","kànbìng","berobat"],
+      ["天气","tiānqì","cuaca"], ["雨","yǔ","hujan"], ["下雨","xià yǔ","turun hujan"],
+      ["雪","xuě","salju"], ["冷","lěng","dingin"], ["热","rè","panas"] ] },
+    { id: "benda", name: "Benda & hewan", w: [
+      ["电话","diànhuà","telepon"], ["电脑","diànnǎo","komputer"], ["电视","diànshì","televisi"],
+      ["电影","diànyǐng","film"], ["手机","shǒujī","ponsel"], ["衣服","yīfu","pakaian"],
+      ["椅子","yǐzi","kursi"], ["桌子","zhuōzi","meja"], ["东西","dōngxi","barang"],
+      ["歌","gē","lagu"], ["狗","gǒu","anjing"], ["猫","māo","kucing"],
+      ["事","shì","urusan"] ] },
+    { id: "partikel", name: "Partikel & penghubung", w: [
+      ["的","de","partikel kepunyaan"], ["了","le","partikel selesai"], ["吗","ma","partikel tanya"],
+      ["呢","ne","partikel tanya lanjutan"], ["吧","ba","partikel ajakan"], ["和","hé","dan"],
+      ["也","yě","juga"], ["都","dōu","semua; sama-sama"], ["还","hái","masih"],
+      ["再","zài","lagi"] ] },
+    { id: "bantu", name: "Kata bantu & modal", w: [
+      ["是","shì","adalah; ya"], ["有","yǒu","punya; ada"], ["没有","méiyǒu","tidak punya; tidak ada"],
+      ["不","bù","tidak"], ["不要","búyào","jangan"], ["很","hěn","sangat"],
+      ["太","tài","terlalu"], ["非常","fēicháng","amat"], ["真","zhēn","sungguh"],
+      ["在","zài","di; sedang"], ["正在","zhèngzài","sedang berlangsung"], ["会","huì","bisa (karena belajar)"],
+      ["能","néng","bisa (mampu)"], ["可以","kěyǐ","boleh"], ["一下","yíxià","sebentar"] ] }
+  ];
+  var ALL = [];
+  DECKS.forEach(function (d) {
+    d.w.forEach(function (w) { ALL.push({ hz: w[0], py: w[1], id: w[2], deck: d.id }); });
+  });
+
+  /* ---------- storage ---------- */
+  var KEY = 'kotak-hanzi-v1';
+  var save = { score: 0, best: 0, lv: {} };
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) {
+      var p = JSON.parse(raw);
+      if (p && typeof p === 'object') {
+        save.score = +p.score || 0;
+        save.best = +p.best || 0;
+        save.lv = (p.lv && typeof p.lv === 'object') ? p.lv : {};
+      }
+    }
+  } catch (e) {}
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
+  function lvl(w) { return save.lv[w.hz] || 0; }
+  function setLv(w, v) { save.lv[w.hz] = v; }
+  function mastered(w) { return lvl(w) >= 2; }
+
+  /* ---------- helpers ---------- */
+  var S = { mode: 'kartu', deck: 'semua', streak: 0, card: null, quiz: null, match: null, timerId: null };
+  var $stage = document.getElementById('stage');
+  var $decks = document.getElementById('decks');
+  var firstRender = true;
+
+  function byId(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function pool() { return S.deck === 'semua' ? ALL : ALL.filter(function (w) { return w.deck === S.deck; }); }
+  // n kata dari topik terpilih, yang paling belum hafal lebih dulu (urutan acak di antara yang setara)
+  function pick(n) {
+    return shuffle(pool()).sort(function (a, b) { return lvl(a) - lvl(b); }).slice(0, n);
+  }
+  function fmt(s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function deckName(id) { var d = DECKS.filter(function (x) { return x.id === id; })[0]; return d ? d.name : 'Semua topik'; }
+  var CAN_SPEAK = ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window);
+  function speak(t) {
+    if (!CAN_SPEAK || !t) return;
+    try {
+      var u = new SpeechSynthesisUtterance(t); u.lang = 'zh-CN'; u.rate = 0.8;
+      window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  var ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
+  function speakBtn(hz, small) {
+    if (!CAN_SPEAK) return '';
+    return '<button class="btn' + (small ? ' small' : '') + '" data-act="speak" data-say="' + esc(hz) + '">' + ICON + 'Dengar</button>';
+  }
+  function tzg(hz, small) {
+    var n = Array.from(hz).length;
+    return '<div class="tzg l' + Math.min(n, 4) + (small ? ' sm' : '') + '"><span class="hz" lang="zh-Hans">' + esc(hz) + '</span></div>';
+  }
+
+  /* ---------- stats and chrome ---------- */
+  function renderStats() {
+    byId('st-score').textContent = save.score;
+    byId('st-streak').textContent = S.streak;
+    byId('st-mast').textContent = ALL.filter(mastered).length + '/' + ALL.length;
+    Array.prototype.forEach.call($decks.querySelectorAll('[data-n]'), function (el) {
+      var id = el.getAttribute('data-n');
+      var list = id === 'semua' ? ALL : ALL.filter(function (w) { return w.deck === id; });
+      el.textContent = list.filter(mastered).length + '/' + list.length;
+    });
+  }
+  function buildDecks() {
+    var h = '<button class="chip" data-deck="semua" aria-pressed="true">Semua <span class="n" data-n="semua"></span></button>';
+    DECKS.forEach(function (d) {
+      h += '<button class="chip" data-deck="' + d.id + '" aria-pressed="false">' + esc(d.name) + ' <span class="n" data-n="' + d.id + '"></span></button>';
+    });
+    $decks.innerHTML = h;
+  }
+  function syncChrome() {
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
+      t.setAttribute('aria-selected', t.getAttribute('data-mode') === S.mode ? 'true' : 'false');
+    });
+    Array.prototype.forEach.call($decks.querySelectorAll('.chip'), function (c) {
+      c.setAttribute('aria-pressed', c.getAttribute('data-deck') === S.deck ? 'true' : 'false');
+    });
+  }
+
+  /* ---------- flashcards ---------- */
+  function initCard() {
+    S.card = { q: pick(20), i: 0, flip: false, ok: 0, again: 0 };
+  }
+  function viewCard() {
+    var c = S.card;
+    if (c.i >= c.q.length) {
+      return '<div class="panel result"><p class="meta">Putaran selesai · ' + esc(deckName(S.deck)) + '</p>' +
+        '<p class="bignum">' + c.ok + '<span class="of"> hafal</span></p>' +
+        '<h2>' + (c.again ? c.again + ' kartu perlu diulang' : 'Semua kartu sudah kamu kuasai') + '</h2>' +
+        '<div class="row"><button class="btn primary" data-act="round" data-af>Mulai putaran baru</button>' +
+        '<button class="btn" data-act="go-kuis">Coba kuis</button></div></div>';
+    }
+    var w = c.q[c.i];
+    var h = '<div class="panel flash">' + tzg(w.hz, false) + '<div>';
+    h += '<p class="meta">Kartu ' + (c.i + 1) + ' dari ' + c.q.length + ' · ' + esc(deckName(w.deck)) + '</p>';
+    if (c.flip) {
+      h += '<p class="py">' + esc(w.py) + '</p><p class="mean">' + esc(w.id) + '</p>';
+      h += '<div class="row"><button class="btn" data-act="again">Belum hafal</button>' +
+           '<button class="btn primary" data-act="know" data-af>Hafal</button>' + speakBtn(w.hz, false) + '</div>';
+    } else {
+      h += '<p class="hint">Coba ingat cara baca dan artinya, lalu balik kartunya.</p>';
+      h += '<div class="row"><button class="btn primary" data-act="flip" data-af>Balik kartu</button>' + speakBtn(w.hz, false) + '</div>';
+    }
+    return h + '</div></div>';
+  }
+  function rate(know) {
+    var c = S.card; if (!c || c.i >= c.q.length || !c.flip) return;
+    var w = c.q[c.i];
+    if (know) { setLv(w, Math.min(3, lvl(w) + 1)); c.ok++; save.score += 2; }
+    else { setLv(w, 0); c.again++; }
+    c.i++; c.flip = false;
+    persist(); renderStats(); renderStage();
+  }
+
+  /* ---------- quiz ---------- */
+  function makeQ(w) {
+    var t = ['hz2id', 'id2hz', 'hz2py'][Math.floor(Math.random() * 3)];
+    var field = { hz2id: 'id', id2hz: 'hz', hz2py: 'py' }[t];
+    var ok = function (x) { return x !== w && x[field] !== w[field]; };
+    var others = shuffle(pool().filter(ok)).slice(0, 3);
+    if (others.length < 3) {
+      var more = shuffle(ALL.filter(function (x) { return ok(x) && others.indexOf(x) < 0; }));
+      others = others.concat(more.slice(0, 3 - others.length));
+    }
+    return { w: w, t: t, field: field, opts: shuffle(others.concat([w])), pick: null, gain: 0 };
+  }
+  function initQuiz() {
+    var n = Math.min(10, pool().length);
+    S.quiz = { items: pick(n).map(makeQ), i: 0, right: 0, pts: 0, done: false };
+  }
+  function viewQuiz() {
+    var z = S.quiz;
+    if (z.done) {
+      var n = z.items.length, r = z.right;
+      var msg = r === n ? 'Sempurna!' : r / n >= 0.8 ? 'Bagus sekali' : r / n >= 0.5 ? 'Lumayan, terus berlatih' : 'Buka kartunya dulu, lalu coba lagi';
+      return '<div class="panel result"><p class="meta">Kuis selesai · ' + esc(deckName(S.deck)) + '</p>' +
+        '<p class="bignum">' + r + '<span class="of">/' + n + '</span></p><h2>' + msg + '</h2>' +
+        '<p class="stat-row"><span>+' + z.pts + ' poin</span><span>Beruntun terbaik ' + save.best + '</span></p>' +
+        '<div class="row"><button class="btn primary" data-act="retry-quiz" data-af>Main lagi</button>' +
+        '<button class="btn" data-act="go-cocok">Coba Cocokkan</button><button class="btn" data-act="go-kartu">Buka kartu</button></div></div>';
+    }
+    var q = z.items[z.i], w = q.w, len = z.items.length;
+    var h = '<div class="panel"><div class="progress"><i data-w="' + Math.round((z.i + (q.pick !== null ? 1 : 0)) / len * 100) + '"></i></div>';
+    h += '<div class="qhead"><span>Soal ' + (z.i + 1) + ' dari ' + len + '</span><span>Benar ' + z.right + '</span></div>';
+    if (q.t === 'id2hz') {
+      h += '<div class="ask"><div><p class="qs">Mana hanzi untuk kata ini?</p><p class="big">' + esc(w.id) + '</p></div></div>';
+    } else {
+      h += '<div class="ask">' + tzg(w.hz, true) + '<p class="qs">' + (q.t === 'hz2id' ? 'Apa arti kata ini?' : 'Bagaimana cara membacanya?') + '</p></div>';
+    }
+    h += '<div class="opts">';
+    q.opts.forEach(function (o, i) {
+      var cls = 'opt' + (q.field === 'hz' ? ' hz' : '');
+      if (q.pick !== null) { cls += o === w ? ' correct' : (i === q.pick ? ' wrong' : ' dim'); }
+      h += '<button class="' + cls + '" data-act="opt" data-i="' + i + '"' + (q.pick !== null ? ' disabled' : '') +
+           (q.pick === null && i === 0 ? ' data-af' : '') + '><span class="k">' + (i + 1) + '</span><span class="t"' +
+           (q.field === 'hz' ? ' lang="zh-Hans"' : '') + '>' + esc(o[q.field]) + '</span></button>';
+    });
+    h += '</div>';
+    if (q.pick !== null) {
+      var good = q.opts[q.pick] === w;
+      h += '<div class="fb' + (good ? '' : ' bad') + '" role="status"><b>' + (good ? 'Benar! +' + q.gain + ' poin' : 'Belum tepat. Jawaban yang benar:') + '</b>' +
+           '<span class="hzline" lang="zh-Hans">' + esc(w.hz) + '</span><span>' + esc(w.py) + '</span><span>' + esc(w.id) + '</span>' + speakBtn(w.hz, true) + '</div>';
+      h += '<div class="row"><button class="btn primary" data-act="next" data-af>' + (z.i === len - 1 ? 'Lihat hasil' : 'Soal berikutnya') + '</button></div>';
+    }
+    return h + '</div>';
+  }
+  function answer(idx) {
+    var z = S.quiz; if (!z || z.done) return;
+    var q = z.items[z.i]; if (q.pick !== null || idx < 0 || idx >= q.opts.length) return;
+    q.pick = idx;
+    if (q.opts[idx] === q.w) {
+      S.streak++; if (S.streak > save.best) save.best = S.streak;
+      q.gain = 10 + Math.min(S.streak - 1, 5) * 2;
+      z.pts += q.gain; z.right++; save.score += q.gain;
+      setLv(q.w, Math.min(3, lvl(q.w) + 1));
+    } else {
+      S.streak = 0; q.gain = 0; setLv(q.w, 0);
+    }
+    persist(); renderStats(); renderStage();
+  }
+  function nextQ() {
+    var z = S.quiz; if (!z) return;
+    if (z.i < z.items.length - 1) z.i++; else z.done = true;
+    renderStage();
+  }
+
+  /* ---------- matching ---------- */
+  function stopTimer() { if (S.timerId) { clearInterval(S.timerId); S.timerId = null; } }
+  function startTimer() {
+    stopTimer();
+    S.timerId = setInterval(function () {
+      var el = byId('timer'), m = S.match;
+      if (el && m && m.t0 && !m.done) el.textContent = fmt(Math.floor((Date.now() - m.t0) / 1000));
+    }, 500);
+  }
+  function initMatch() {
+    stopTimer();
+    var ws = pick(6), tiles = [];
+    ws.forEach(function (w) { tiles.push({ k: 'hz', w: w }); tiles.push({ k: 'id', w: w }); });
+    S.match = { ws: ws, tiles: shuffle(tiles), sel: null, matched: {}, nm: 0, total: ws.length, moves: 0, lock: false, wrong: null, t0: null, secs: 0, bonus: 0, done: false };
+  }
+  function viewMatch() {
+    var m = S.match;
+    if (m.done) {
+      return '<div class="panel result"><p class="meta">Semua pasangan ketemu · ' + esc(deckName(S.deck)) + '</p>' +
+        '<p class="bignum">' + fmt(m.secs) + '</p><h2>' + m.moves + ' langkah</h2>' +
+        '<p class="stat-row"><span>+' + m.bonus + ' poin</span><span>Makin cepat, makin banyak bonus</span></p>' +
+        '<div class="row"><button class="btn primary" data-act="retry-match" data-af>Main lagi</button>' +
+        '<button class="btn" data-act="go-kuis">Coba kuis</button><button class="btn" data-act="go-kartu">Buka kartu</button></div></div>';
+    }
+    var secs = m.t0 ? Math.floor((Date.now() - m.t0) / 1000) : 0;
+    var h = '<div class="panel"><div class="mhead"><span>Pasangan <b>' + m.nm + '/' + m.total + '</b></span><span>Langkah <b>' + m.moves +
+            '</b></span><span>Waktu <b id="timer">' + fmt(secs) + '</b></span></div>' +
+            '<p class="hint">Ketuk hanzi, lalu ketuk artinya. Waktu mulai berjalan di ketukan pertama.</p><div class="grid">';
+    m.tiles.forEach(function (t, i) {
+      var matched = !!m.matched[t.w.hz];
+      var cls = 'tile ' + t.k + (matched ? ' ok' : '') + (m.sel === i ? ' sel' : '') + (m.wrong && m.wrong.indexOf(i) >= 0 ? ' bad' : '');
+      var inner = t.k === 'hz'
+        ? '<span class="h" lang="zh-Hans">' + esc(t.w.hz) + '</span>' + (matched ? '<span class="p">' + esc(t.w.py) + '</span>' : '')
+        : '<span>' + esc(t.w.id) + '</span>';
+      h += '<button class="' + cls + '" data-act="tile" data-t="' + i + '" aria-pressed="' + (m.sel === i) + '"' + (matched ? ' disabled' : '') + '>' + inner + '</button>';
+    });
+    return h + '</div></div>';
+  }
+  function refocusTile(i) {
+    if (document.activeElement !== document.body) return;
+    var b = $stage.querySelector('[data-t="' + i + '"]');
+    if (b && !b.disabled) b.focus({ preventScroll: true });
+  }
+  function tile(i) {
+    var m = S.match; if (!m || m.lock || m.done) return;
+    var t = m.tiles[i]; if (!t || m.matched[t.w.hz]) return;
+    if (!m.t0) { m.t0 = Date.now(); startTimer(); }
+    if (m.sel === null) { m.sel = i; renderStage(); refocusTile(i); return; }
+    if (m.sel === i) { m.sel = null; renderStage(); refocusTile(i); return; }
+    var a = m.tiles[m.sel];
+    if (a.k === t.k) { m.sel = i; renderStage(); refocusTile(i); return; }
+    m.moves++;
+    if (a.w === t.w) {
+      m.matched[t.w.hz] = 1; m.nm++; m.sel = null;
+      if (m.nm === m.total) {
+        stopTimer();
+        m.secs = Math.floor((Date.now() - m.t0) / 1000);
+        m.bonus = m.total * 5 + Math.max(0, 40 - m.secs);
+        save.score += m.bonus;
+        m.ws.forEach(function (w) { setLv(w, Math.min(3, lvl(w) + 1)); });
+        m.done = true; persist(); renderStats();
+      }
+      renderStage(); refocusTile(i);
+    } else {
+      var first = m.sel;
+      m.wrong = [first, i]; m.lock = true; renderStage();
+      setTimeout(function () {
+        m.wrong = null; m.sel = null; m.lock = false;
+        if (S.match === m && S.mode === 'cocok') { renderStage(); refocusTile(i); }
+      }, 700);
+    }
+  }
+
+  /* ---------- stage and routing ---------- */
+  function renderStage() {
+    var h = S.mode === 'kartu' ? viewCard() : S.mode === 'kuis' ? viewQuiz() : viewMatch();
+    var keep = document.activeElement === document.body || $stage.contains(document.activeElement);
+    $stage.innerHTML = h;
+    Array.prototype.forEach.call($stage.querySelectorAll('[data-w]'), function (el) {
+      el.style.width = el.getAttribute('data-w') + '%';
+    });
+    if (!firstRender && keep) {
+      var f = $stage.querySelector('[data-af]');
+      if (f) f.focus({ preventScroll: true });
+    }
+    firstRender = false;
+  }
+  function startMode() {
+    stopTimer();
+    if (S.mode === 'kartu') initCard();
+    else if (S.mode === 'kuis') initQuiz();
+    else initMatch();
+    renderStage();
+  }
+  function setMode(m) { S.mode = m; syncChrome(); startMode(); }
+  function setDeck(d) { S.deck = d; syncChrome(); startMode(); }
+
+  function act(a, b) {
+    switch (a) {
+      case 'flip': if (S.card) { S.card.flip = true; renderStage(); } break;
+      case 'know': rate(true); break;
+      case 'again': rate(false); break;
+      case 'speak': speak(b && b.getAttribute('data-say')); break;
+      case 'round': initCard(); renderStage(); break;
+      case 'opt': answer(+b.getAttribute('data-i')); break;
+      case 'next': nextQ(); break;
+      case 'retry-quiz': initQuiz(); renderStage(); break;
+      case 'retry-match': initMatch(); renderStage(); break;
+      case 'go-kartu': setMode('kartu'); break;
+      case 'go-kuis': setMode('kuis'); break;
+      case 'go-cocok': setMode('cocok'); break;
+      case 'tile': tile(+b.getAttribute('data-t')); break;
+    }
+  }
+
+  $stage.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]');
+    if (!b || b.disabled) return;
+    act(b.getAttribute('data-act'), b);
+  });
+  document.querySelector('.tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-mode]'); if (b) setMode(b.getAttribute('data-mode'));
+  });
+  $decks.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-deck]'); if (b) setDeck(b.getAttribute('data-deck'));
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var t = e.target, inChrome = t.closest && t.closest('.tabs, .decks');
+    if (S.mode === 'kuis' && S.quiz && !S.quiz.done) {
+      var n = parseInt(e.key, 10);
+      if (n >= 1 && n <= 4) answer(n - 1);
+    } else if (S.mode === 'kartu' && S.card && S.card.i < S.card.q.length && !inChrome) {
+      var onBtn = t.closest && t.closest('button, a, input');
+      if (e.key === ' ' && !onBtn && !S.card.flip) { e.preventDefault(); act('flip'); }
+      else if (S.card.flip && e.key === 'ArrowRight') rate(true);
+      else if (S.card.flip && e.key === 'ArrowLeft') rate(false);
+    }
+  });
+
+  buildDecks();
+  renderStats();
+  startMode();
+})();
+</script>
+
+</body>
+</html>
